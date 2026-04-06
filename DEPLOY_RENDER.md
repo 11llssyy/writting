@@ -29,7 +29,7 @@ Render 启动阶段使用的 **PATH** 里往往没有 `gunicorn` 这个命令（
 |------|----------|
 | **Runtime** | `Python 3` |
 | **Build Command** | `pip install --upgrade pip && pip install -r writing-assistant/requirements.txt && python -c "import gunicorn; print('gunicorn OK')"` |
-| **Start Command** | `cd writing-assistant && python -m gunicorn --bind 0.0.0.0:$PORT --workers 1 --timeout 120 --factory app:create_app` |
+| **Start Command** | `cd writing-assistant && python -m gunicorn --bind 0.0.0.0:$PORT --workers 1 --timeout 120 wsgi:app` |
 
 说明：
 
@@ -82,11 +82,12 @@ Render 启动阶段使用的 **PATH** 里往往没有 `gunicorn` 这个命令（
 
 - **免费实例磁盘不持久**：`writing-assistant/data/` 可能在重启后丢失。  
 - **Ollama**：云上无法访问你电脑本机；请使用云端 API 或可公网访问的推理服务。  
+- 若 Deploy 报 **`unrecognized arguments: --factory`**：说明当前环境里的 gunicorn 过旧；本项目已用 `writing-assistant/wsgi.py` 暴露 `app`，启动命令改为 **`wsgi:app`**（无需 `--factory`）。  
 - 本地自测（与线上一致）：
 
 ```bash
 cd writing-assistant
-python -m gunicorn --bind 127.0.0.1:8080 --workers 1 --factory app:create_app
+python -m gunicorn --bind 127.0.0.1:8080 --workers 1 wsgi:app
 ```
 
 浏览器打开 `http://127.0.0.1:8080`。

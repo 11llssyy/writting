@@ -9,7 +9,7 @@ services:
     plan: free
     # 必须用 python -m gunicorn：Render 运行时 often 找不到 gunicorn 可执行文件（PATH 不含 Scripts/bin）
     buildCommand: pip install --upgrade pip && pip install -r writing-assistant/requirements.txt && python -c "import gunicorn; print('gunicorn OK')"
-    startCommand: cd writing-assistant && python -m gunicorn --bind 0.0.0.0:$PORT --workers 1 --timeout 120 --factory app:create_app
+    startCommand: cd writing-assistant && python -m gunicorn --bind 0.0.0.0:$PORT --workers 1 --timeout 120 wsgi:app
     envVars:
       - key: PYTHON_VERSION
         value: "3.11.11"
