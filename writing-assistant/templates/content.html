@@ -1,0 +1,610 @@
+{% extends "base.html" %}
+
+{% block title %}内容库 - 智能写作工坊{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2><i class="fas fa-book me-2"></i>个人内容库</h2>
+                <div class="d-flex gap-2">
+                    <input type="file" id="importFileInput" accept=".txt,.md,.docx" style="display: none">
+                    <button type="button" class="btn btn-outline-primary" onclick="document.getElementById('importFileInput').click()">
+                        <i class="fas fa-file-import"></i> 导入
+                    </button>
+                    <button type="button" class="btn btn-primary" onclick="showCreateModal()">
+                        <i class="fas fa-plus"></i> 新建内容
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 筛选栏 -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="row g-3 align-items-end">
+                <div class="col-md-2">
+                    <label class="form-label small">场景</label>
+                    <select class="form-select form-select-sm" id="filterScene">
+                        <option value="">全部</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small">主题</label>
+                    <select class="form-select form-select-sm" id="filterTheme">
+                        <option value="">全部</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small">状态</label>
+                    <select class="form-select form-select-sm" id="filterStatus">
+                        <option value="">全部</option>
+                        <option value="draft">草稿</option>
+                        <option value="published">已发布</option>
+                        <option value="archived">已归档</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small">标签</label>
+                    <select class="form-select form-select-sm" id="filterTags">
+                        <option value="">全部</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small">关键词</label>
+                    <input type="text" class="form-control form-control-sm" id="filterKeyword" placeholder="搜索标题或内容">
+                </div>
+                <div class="col-md-2">
+                    <button type="button" class="btn btn-outline-primary btn-sm w-100" onclick="loadContent()">
+                        <i class="fas fa-search"></i> 筛选
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 内容列表 -->
+    <div id="contentList" class="row">
+        <div class="col-12 text-center py-5">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">加载中...</span>
+            </div>
+        </div>
+    </div>
+
+    <div id="emptyState" class="row" style="display: none;">
+        <div class="col-12">
+            <div class="text-center py-5">
+                <i class="fas fa-book-open fa-4x text-muted mb-3"></i>
+                <h4 class="text-muted">内容库为空</h4>
+                <p class="text-muted">写作项目会自动同步到这里，您也可以手动创建独立内容</p>
+                <button type="button" class="btn btn-primary btn-lg" onclick="showCreateModal()">
+                    <i class="fas fa-plus"></i> 创建第一条内容
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 创建/编辑模态框 -->
+<div class="modal fade" id="contentModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="contentModalTitle">新建内容</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="contentForm">
+                    <input type="hidden" id="contentId" value="">
+                    <div class="mb-3">
+                        <label for="contentTitle" class="form-label">标题 *</label>
+                        <input type="text" class="form-control" id="contentTitle" required placeholder="输入标题">
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="contentScene" class="form-label">场景</label>
+                            <input type="text" class="form-control" id="contentScene" placeholder="自定义，如：学习笔记">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="contentTheme" class="form-label">主题</label>
+                            <input type="text" class="form-control" id="contentTheme" placeholder="自定义，如：作文素材">
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="contentStatus" class="form-label">状态</label>
+                            <select class="form-select" id="contentStatus">
+                                <option value="draft">草稿</option>
+                                <option value="published">已发布</option>
+                                <option value="archived">已归档</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="contentTags" class="form-label">标签</label>
+                            <input type="text" class="form-control" id="contentTags" placeholder="多个标签用逗号分隔，如：素材,议论文">
+                        </div>
+                    </div>
+                    <div class="mb-3" id="changeNoteGroup" style="display: none;">
+                        <label for="contentChangeNote" class="form-label">修改说明</label>
+                        <input type="text" class="form-control" id="contentChangeNote" placeholder="如：修正错别字、补充第二段、调整结构">
+                        <div class="form-text">保存后此说明会记录到版本历史中，便于区分不同版本、回溯时识别</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="contentBody" class="form-label">内容</label>
+                        <textarea class="form-control" id="contentBody" rows="8" placeholder="输入正文内容"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" id="saveContentBtn">保存</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 查看详情模态框 -->
+<div class="modal fade" id="viewModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="viewModalTitle"></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-2" id="viewBadges">
+                    <span class="badge bg-secondary me-1" id="viewScene"></span>
+                    <span class="badge bg-info me-1" id="viewTheme"></span>
+                    <span class="badge bg-primary me-1" id="viewStatus"></span>
+                    <span id="viewTags"></span>
+                </div>
+                <div class="border rounded p-3 bg-light" id="viewContent" style="white-space: pre-wrap; max-height: 300px; overflow-y: auto;"></div>
+                <div class="mt-3" id="versionSection">
+                    <h6 class="text-muted"><i class="fas fa-history me-1"></i>版本历史</h6>
+                    <div id="versionList" class="small"></div>
+                    <button type="button" class="btn btn-sm btn-outline-secondary mt-2" id="showCompareBtn" style="display: none;">版本对比</button>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <div class="dropdown me-auto">
+                    <button class="btn btn-outline-success dropdown-toggle btn-sm" type="button" data-bs-toggle="dropdown">导出</button>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" href="#" onclick="exportContent(currentViewItem.id,'txt')">TXT</a></li>
+                        <li><a class="dropdown-item" href="#" onclick="exportContent(currentViewItem.id,'md')">Markdown</a></li>
+                        <li><a class="dropdown-item" href="#" onclick="exportContent(currentViewItem.id,'docx')">Word (DOCX)</a></li>
+                    </ul>
+                </div>
+                <button type="button" class="btn btn-outline-primary" id="editFromViewBtn">编辑</button>
+                <button type="button" class="btn btn-outline-danger" id="deleteFromViewBtn" onclick="if(currentViewItem) { bootstrap.Modal.getInstance(document.getElementById('viewModal')).hide(); deleteContent(currentViewItem.id); }">删除</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 版本对比模态框 -->
+<div class="modal fade" id="compareModal" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-code-branch me-2"></i>版本对比</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row mb-2">
+                    <div class="col-6">
+                        <select class="form-select form-select-sm" id="compareVersionA"></select>
+                    </div>
+                    <div class="col-6">
+                        <select class="form-select form-select-sm" id="compareVersionB"></select>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-6">
+                        <div class="border rounded p-2 bg-light" id="compareContentA" style="white-space: pre-wrap; max-height: 400px; overflow-y: auto; font-size: 0.9em;"></div>
+                    </div>
+                    <div class="col-6">
+                        <div class="border rounded p-2 bg-light" id="compareContentB" style="white-space: pre-wrap; max-height: 400px; overflow-y: auto; font-size: 0.9em;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 删除确认模态框 -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">确认删除</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">确定要删除这条内容吗？此操作无法撤销。</div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-danger" id="confirmDelete">删除</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let contentToDelete = null;
+let currentViewItem = null;
+
+async function loadContent() {
+    const scene = document.getElementById('filterScene').value || undefined;
+    const theme = document.getElementById('filterTheme').value || undefined;
+    const status = document.getElementById('filterStatus').value || undefined;
+    const tags = document.getElementById('filterTags').value || undefined;
+    const keyword = document.getElementById('filterKeyword').value.trim() || undefined;
+    const params = new URLSearchParams();
+    if (scene) params.set('scene', scene);
+    if (theme) params.set('theme', theme);
+    if (status) params.set('status', status);
+    if (tags) params.set('tags', tags);
+    if (keyword) params.set('keyword', keyword);
+    try {
+        const res = await Utils.apiRequest('/content?' + params.toString());
+        renderContentList(res.data || []);
+    } catch (e) {
+        Utils.showAlert('加载失败：' + e.message, 'error');
+        renderContentList([]);
+    }
+}
+
+async function loadCategories() {
+    try {
+        const res = await Utils.apiRequest('/content/categories');
+        const cats = res.data || { scenes: [], themes: [] };
+        const sceneSelect = document.getElementById('filterScene');
+        const themeSelect = document.getElementById('filterTheme');
+        sceneSelect.innerHTML = '<option value="">全部</option>';
+        themeSelect.innerHTML = '<option value="">全部</option>';
+        (cats.scenes || []).forEach(s => {
+            const opt = document.createElement('option');
+            opt.value = s;
+            opt.textContent = s;
+            sceneSelect.appendChild(opt);
+        });
+        (cats.themes || []).forEach(t => {
+            const opt = document.createElement('option');
+            opt.value = t;
+            opt.textContent = t;
+            themeSelect.appendChild(opt);
+        });
+        const tagSelect = document.getElementById('filterTags');
+        if (tagSelect) {
+            tagSelect.innerHTML = '<option value="">全部</option>';
+            (cats.tags || []).forEach(t => {
+                const opt = document.createElement('option');
+                opt.value = t;
+                opt.textContent = t;
+                tagSelect.appendChild(opt);
+            });
+        }
+    } catch (e) {
+        console.warn('加载分类失败', e);
+    }
+}
+
+function parseTags(tagsStr) {
+    if (!tagsStr || typeof tagsStr !== 'string') return [];
+    try {
+        const parsed = JSON.parse(tagsStr);
+        return Array.isArray(parsed) ? parsed : [];
+    } catch (_) {
+        return tagsStr.split(/[,，]/).map(t => t.trim()).filter(Boolean);
+    }
+}
+
+function getContentPreview(content) {
+    if (!content) return '';
+    try {
+        const parsed = JSON.parse(content);
+        if (parsed && typeof parsed === 'object') {
+            const parts = [];
+            if (parsed.brainstorm) parts.push(parsed.brainstorm);
+            if (parsed.outline) parts.push(parsed.outline);
+            if (parsed.writing) parts.push(parsed.writing);
+            return parts.join('\n\n').slice(0, 200) + (parts.join('').length > 200 ? '...' : '');
+        }
+    } catch (_) {}
+    return (content + '').slice(0, 200) + (content.length > 200 ? '...' : '');
+}
+
+function getStatusBadge(status) {
+    const map = { draft: 'secondary', published: 'success', archived: 'warning' };
+    const text = { draft: '草稿', published: '已发布', archived: '已归档' };
+    return `<span class="badge bg-${map[status] || 'secondary'}">${text[status] || status}</span>`;
+}
+
+function renderContentList(items) {
+    const listEl = document.getElementById('contentList');
+    const emptyEl = document.getElementById('emptyState');
+    if (!items || items.length === 0) {
+        listEl.innerHTML = '';
+        listEl.style.display = 'none';
+        emptyEl.style.display = 'flex';
+        return;
+    }
+    emptyEl.style.display = 'none';
+    listEl.style.display = 'flex';
+    listEl.innerHTML = items.map(item => {
+        const preview = getContentPreview(item.content);
+        const updated = (item.updated_at || item.created_at || '').slice(0, 19);
+        const fromProject = item.source_project_id ? '<span class="badge bg-info ms-1">来自项目</span>' : '';
+        return `
+        <div class="col-md-6 col-lg-4 mb-4">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <h5 class="card-title text-truncate flex-grow-1" title="${(item.title || '').replace(/"/g, '&quot;')}">${item.title || '无标题'}</h5>
+                        ${fromProject}
+                    </div>
+                    ${item.scene ? `<span class="badge bg-secondary me-1">${item.scene}</span>` : ''}
+                    ${item.theme ? `<span class="badge bg-info me-1">${item.theme}</span>` : ''}
+                    ${(parseTags(item.tags) || []).map(t => `<span class="badge bg-success me-1">${t}</span>`).join('')}
+                    ${getStatusBadge(item.status || 'draft')}
+                    <p class="card-text text-muted small mt-2" style="max-height: 60px; overflow: hidden;">${preview || '（无内容）'}</p>
+                    <div class="d-flex gap-2 mt-2">
+                        <button type="button" class="btn btn-outline-primary btn-sm flex-fill" onclick="viewContent(${item.id})">查看</button>
+                        ${item.source_project_id ? `<a href="/writing/${item.source_project_id}" class="btn btn-outline-secondary btn-sm" title="去写作"><i class="fas fa-pen"></i></a>` : `<button type="button" class="btn btn-outline-secondary btn-sm" onclick="editContent(${item.id})"><i class="fas fa-edit"></i></button>`}
+                        <button type="button" class="btn btn-outline-danger btn-sm" onclick="deleteContent(${item.id})"><i class="fas fa-trash"></i></button>
+                    </div>
+                </div>
+                <div class="card-footer text-muted small">更新：${updated}</div>
+            </div>
+        </div>`;
+    }).join('');
+}
+
+function showCreateModal() {
+    document.getElementById('contentModalTitle').textContent = '新建内容';
+    document.getElementById('contentId').value = '';
+    document.getElementById('contentTitle').value = '';
+    document.getElementById('contentScene').value = '';
+    document.getElementById('contentTheme').value = '';
+    document.getElementById('contentStatus').value = 'draft';
+    document.getElementById('contentTags').value = '';
+    document.getElementById('contentBody').value = '';
+    document.getElementById('changeNoteGroup').style.display = 'none';
+    new bootstrap.Modal(document.getElementById('contentModal')).show();
+}
+
+async function editContent(id) {
+    try {
+        const res = await Utils.apiRequest('/content/' + id);
+        const item = res.data;
+        document.getElementById('contentModalTitle').textContent = '编辑内容';
+        document.getElementById('contentId').value = item.id;
+        document.getElementById('contentTitle').value = item.title || '';
+        document.getElementById('contentScene').value = item.scene || '';
+        document.getElementById('contentTheme').value = item.theme || '';
+        document.getElementById('contentStatus').value = item.status || 'draft';
+        document.getElementById('contentTags').value = (parseTags(item.tags) || []).join(', ');
+        document.getElementById('contentBody').value = item.content || '';
+        document.getElementById('changeNoteGroup').style.display = 'block';
+        new bootstrap.Modal(document.getElementById('contentModal')).show();
+    } catch (e) {
+        Utils.showAlert('加载失败：' + e.message, 'error');
+    }
+}
+
+function formatContentText(content) {
+    let text = content || '';
+    try {
+        const p = JSON.parse(text);
+        if (p && typeof p === 'object') {
+            text = [p.brainstorm && '【构思】\n' + p.brainstorm, p.outline && '【提纲】\n' + p.outline, p.writing && '【正文】\n' + p.writing].filter(Boolean).join('\n\n');
+        }
+    } catch (_) {}
+    return text || '（无内容）';
+}
+
+async function viewContent(id) {
+    try {
+        const res = await Utils.apiRequest('/content/' + id);
+        currentViewItem = res.data;
+        document.getElementById('viewModalTitle').textContent = currentViewItem.title || '无标题';
+        document.getElementById('viewScene').textContent = currentViewItem.scene || '—';
+        document.getElementById('viewTheme').textContent = currentViewItem.theme || '—';
+        document.getElementById('viewStatus').textContent = { draft: '草稿', published: '已发布', archived: '已归档' }[currentViewItem.status] || currentViewItem.status;
+        const tagsEl = document.getElementById('viewTags');
+        const tagList = parseTags(currentViewItem.tags);
+        tagsEl.innerHTML = tagList.map(t => `<span class="badge bg-success me-1">${t}</span>`).join('');
+        document.getElementById('viewContent').textContent = formatContentText(currentViewItem.content);
+        document.getElementById('editFromViewBtn').style.display = currentViewItem.source_project_id ? 'none' : 'inline-block';
+        await loadVersionsForView(id);
+        new bootstrap.Modal(document.getElementById('viewModal')).show();
+    } catch (e) {
+        Utils.showAlert('加载失败：' + e.message, 'error');
+    }
+}
+
+let currentVersions = [];
+
+async function loadVersionsForView(itemId) {
+    const listEl = document.getElementById('versionList');
+    const compareBtn = document.getElementById('showCompareBtn');
+    try {
+        const res = await Utils.apiRequest('/content/' + itemId + '/versions');
+        currentVersions = res.data || [];
+        if (currentVersions.length === 0) {
+            listEl.innerHTML = '<p class="text-muted small">暂无版本记录</p>';
+            compareBtn.style.display = 'none';
+        } else {
+            listEl.innerHTML = currentVersions.map(v => {
+                const time = (v.created_at || '').slice(0, 19);
+                return `<div class="d-flex justify-content-between align-items-center py-1 border-bottom">
+                    <span>v${v.version_number} · ${time} · ${(v.change_note || '').slice(0, 20)}</span>
+                    <button type="button" class="btn btn-sm btn-outline-primary" onclick="rollbackToVersion(${currentViewItem.id}, ${v.id})">回溯</button>
+                </div>`;
+            }).join('');
+            compareBtn.style.display = currentVersions.length >= 2 ? 'inline-block' : 'none';
+            compareBtn.onclick = () => showCompareModal(currentViewItem.id);
+        }
+    } catch (e) {
+        listEl.innerHTML = '<p class="text-muted small">加载版本失败</p>';
+        compareBtn.style.display = 'none';
+    }
+}
+
+async function rollbackToVersion(itemId, versionId) {
+    if (!confirm('确定回溯到此版本？当前内容将被替换。')) return;
+    try {
+        const res = await Utils.apiRequest('/content/' + itemId + '/rollback', {
+            method: 'POST',
+            body: JSON.stringify({ version_id: versionId })
+        });
+        if (res.success) {
+            Utils.showAlert('回溯成功', 'success');
+            bootstrap.Modal.getInstance(document.getElementById('viewModal')).hide();
+            loadContent();
+            loadCategories();
+        } else {
+            Utils.showAlert(res.message || '回溯失败', 'error');
+        }
+    } catch (e) {
+        Utils.showAlert('回溯失败：' + e.message, 'error');
+    }
+}
+
+function showCompareModal(itemId) {
+    const selA = document.getElementById('compareVersionA');
+    const selB = document.getElementById('compareVersionB');
+    selA.innerHTML = selB.innerHTML = '';
+    currentVersions.forEach(v => {
+        const opt = (n) => {
+            const o = document.createElement('option');
+            o.value = v.id;
+            o.textContent = `v${v.version_number} · ${(v.created_at || '').slice(0, 16)}`;
+            return o;
+        };
+        selA.appendChild(opt('A'));
+        selB.appendChild(opt('B'));
+    });
+    if (currentVersions.length >= 2) {
+        selA.value = currentVersions[0].id;
+        selB.value = currentVersions[1].id;
+    }
+    const updateCompare = () => {
+        const va = currentVersions.find(v => v.id == selA.value);
+        const vb = currentVersions.find(v => v.id == selB.value);
+        document.getElementById('compareContentA').textContent = va ? formatContentText(va.content) : '';
+        document.getElementById('compareContentB').textContent = vb ? formatContentText(vb.content) : '';
+    };
+    selA.onchange = selB.onchange = updateCompare;
+    updateCompare();
+    new bootstrap.Modal(document.getElementById('compareModal')).show();
+}
+
+document.getElementById('editFromViewBtn').addEventListener('click', function() {
+    bootstrap.Modal.getInstance(document.getElementById('viewModal')).hide();
+    if (currentViewItem) editContent(currentViewItem.id);
+});
+
+function deleteContent(id) {
+    contentToDelete = id;
+    new bootstrap.Modal(document.getElementById('deleteModal')).show();
+}
+
+document.getElementById('confirmDelete').addEventListener('click', async function() {
+    if (!contentToDelete) return;
+    try {
+        const res = await Utils.apiRequest('/content/' + contentToDelete, { method: 'DELETE' });
+        if (res.success) {
+            Utils.showAlert('删除成功', 'success');
+            bootstrap.Modal.getInstance(document.getElementById('deleteModal')).hide();
+            bootstrap.Modal.getInstance(document.getElementById('viewModal'))?.hide();
+            loadContent();
+            loadCategories();
+        } else {
+            Utils.showAlert(res.message || '删除失败', 'error');
+        }
+    } catch (e) {
+        Utils.showAlert('删除失败：' + e.message, 'error');
+    }
+    contentToDelete = null;
+});
+
+document.getElementById('saveContentBtn').addEventListener('click', async function() {
+    const id = document.getElementById('contentId').value;
+    const title = document.getElementById('contentTitle').value.trim();
+    if (!title) {
+        Utils.showAlert('请输入标题', 'warning');
+        return;
+    }
+    const tagsInput = document.getElementById('contentTags').value.trim();
+    const tags = tagsInput ? tagsInput.split(/[,，]/).map(t => t.trim()).filter(Boolean) : [];
+    const data = {
+        title,
+        content: document.getElementById('contentBody').value,
+        scene: document.getElementById('contentScene').value.trim(),
+        theme: document.getElementById('contentTheme').value.trim(),
+        status: document.getElementById('contentStatus').value,
+        tags
+    };
+    const changeNote = document.getElementById('contentChangeNote').value.trim();
+    if (changeNote) data.change_note = changeNote;
+    try {
+        if (id) {
+            await Utils.apiRequest('/content/' + id, { method: 'PUT', body: JSON.stringify(data) });
+            Utils.showAlert('更新成功', 'success');
+        } else {
+            await Utils.apiRequest('/content', { method: 'POST', body: JSON.stringify(data) });
+            Utils.showAlert('创建成功', 'success');
+        }
+        bootstrap.Modal.getInstance(document.getElementById('contentModal')).hide();
+        loadContent();
+        loadCategories();
+    } catch (e) {
+        Utils.showAlert('保存失败：' + e.message, 'error');
+    }
+});
+
+document.getElementById('filterKeyword').addEventListener('keypress', function(e) {
+    if (e.key === 'Enter') loadContent();
+});
+
+document.getElementById('importFileInput').addEventListener('change', async function(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    e.target.value = '';
+    const fd = new FormData();
+    fd.append('file', file);
+    try {
+        const res = await fetch('/api/content/import', {
+            method: 'POST',
+            body: fd,
+            credentials: 'same-origin'
+        });
+        const data = await res.json();
+        if (data.success) {
+            Utils.showAlert('导入成功', 'success');
+            loadContent();
+            loadCategories();
+        } else {
+            Utils.showAlert(data.message || '导入失败', 'error');
+        }
+    } catch (err) {
+        Utils.showAlert('导入失败：' + err.message, 'error');
+    }
+});
+
+function exportContent(itemId, format) {
+    if (!itemId) return;
+    window.location.href = `/api/content/${itemId}/export?format=${format}`;
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    loadCategories();
+    loadContent();
+});
+</script>
+{% endblock %}

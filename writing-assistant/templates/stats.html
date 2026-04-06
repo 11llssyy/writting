@@ -1,0 +1,243 @@
+{% extends "base.html" %}
+
+{% block title %}写作统计 - 智能写作工坊{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2><i class="fas fa-chart-line me-2"></i>写作统计</h2>
+            <p class="text-muted mb-0">追踪您的写作进度与目标完成情况</p>
+        </div>
+    </div>
+
+    <!-- 总览卡片 -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="rounded-circle bg-primary bg-opacity-10 p-3 me-3">
+                            <i class="fas fa-font fa-lg text-primary"></i>
+                        </div>
+                        <div>
+                            <div class="text-muted small">总字数</div>
+                            <h3 class="mb-0" id="totalWords">0</h3>
+                            <small class="text-muted">所有项目正文合计</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="rounded-circle bg-success bg-opacity-10 p-3 me-3">
+                            <i class="fas fa-calendar-day fa-lg text-success"></i>
+                        </div>
+                        <div>
+                            <div class="text-muted small">今日写作</div>
+                            <h3 class="mb-0" id="todayWords">0</h3>
+                            <small class="text-muted" id="todayHint">设置目标后可查看进度</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="rounded-circle bg-info bg-opacity-10 p-3 me-3">
+                            <i class="fas fa-calendar-week fa-lg text-info"></i>
+                        </div>
+                        <div>
+                            <div class="text-muted small">本周写作</div>
+                            <h3 class="mb-0" id="weekWords">0</h3>
+                            <small class="text-muted" id="weekHint">周一至今日</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 写作目标 -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-transparent border-0 py-3">
+            <h5 class="mb-0"><i class="fas fa-bullseye me-2"></i>写作目标</h5>
+        </div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label">每日目标（字）</label>
+                    <input type="number" class="form-control" id="dailyGoal" min="0" placeholder="如 500">
+                    <small class="text-muted">每天期望完成的写作字数</small>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">每周目标（字）</label>
+                    <input type="number" class="form-control" id="weeklyGoal" min="0" placeholder="如 3500">
+                    <small class="text-muted">每周期望完成的写作字数</small>
+                </div>
+                <div class="col-12">
+                    <button type="button" class="btn btn-primary" onclick="saveGoals()">
+                        <i class="fas fa-save me-1"></i>保存目标
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 进度条 -->
+    <div class="card border-0 shadow-sm mb-4" id="progressCard">
+        <div class="card-header bg-transparent border-0 py-3">
+            <h5 class="mb-0"><i class="fas fa-tasks me-2"></i>目标完成度</h5>
+        </div>
+        <div class="card-body">
+            <div class="mb-3">
+                <div class="d-flex justify-content-between mb-1">
+                    <span>今日进度</span>
+                    <span id="todayProgressText">0 / 0</span>
+                </div>
+                <div class="progress" style="height: 10px;">
+                    <div class="progress-bar bg-success" id="todayProgressBar" role="progressbar" style="width: 0%"></div>
+                </div>
+            </div>
+            <div>
+                <div class="d-flex justify-content-between mb-1">
+                    <span>本周进度</span>
+                    <span id="weekProgressText">0 / 0</span>
+                </div>
+                <div class="progress" style="height: 10px;">
+                    <div class="progress-bar bg-info" id="weekProgressBar" role="progressbar" style="width: 0%"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 历史写作趋势 -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-transparent border-0 py-3 d-flex justify-content-between align-items-center">
+            <h5 class="mb-0"><i class="fas fa-chart-bar me-2"></i>近30天写作趋势</h5>
+            <span class="badge bg-secondary">按日统计</span>
+        </div>
+        <div class="card-body">
+            <div id="trendChart" class="trend-chart">
+                <div class="text-center text-muted py-5" id="trendLoading">加载中...</div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function loadStats() {
+    try {
+        const res = await fetch('/api/stats', { credentials: 'same-origin' });
+        const data = await res.json();
+        if (!data.success) throw new Error(data.message || '加载失败');
+        const d = data.data || {};
+        
+        document.getElementById('totalWords').textContent = (d.total_words || 0).toLocaleString();
+        document.getElementById('todayWords').textContent = (d.today_words || 0).toLocaleString();
+        document.getElementById('weekWords').textContent = (d.week_words || 0).toLocaleString();
+        
+        const goals = d.goals || {};
+        const dailyGoal = goals.daily || 0;
+        const weeklyGoal = goals.weekly || 0;
+        document.getElementById('dailyGoal').value = dailyGoal;
+        document.getElementById('weeklyGoal').value = weeklyGoal;
+        
+        const todayWords = d.today_words || 0;
+        const weekWords = d.week_words || 0;
+        
+        let todayPct = 0;
+        if (dailyGoal > 0) {
+            todayPct = Math.min(100, (todayWords / dailyGoal) * 100);
+            document.getElementById('todayHint').textContent = '目标 ' + dailyGoal + ' 字';
+        }
+        document.getElementById('todayProgressText').textContent = todayWords + ' / ' + dailyGoal;
+        document.getElementById('todayProgressBar').style.width = todayPct + '%';
+        
+        let weekPct = 0;
+        if (weeklyGoal > 0) {
+            weekPct = Math.min(100, (weekWords / weeklyGoal) * 100);
+            document.getElementById('weekHint').textContent = '目标 ' + weeklyGoal + ' 字';
+        }
+        document.getElementById('weekProgressText').textContent = weekWords + ' / ' + weeklyGoal;
+        document.getElementById('weekProgressBar').style.width = weekPct + '%';
+        
+        renderTrendChart(d.daily_stats || []);
+    } catch (e) {
+        document.getElementById('totalWords').textContent = '—';
+        document.getElementById('todayWords').textContent = '—';
+        document.getElementById('weekWords').textContent = '—';
+        document.getElementById('trendLoading').textContent = '加载失败：' + e.message;
+    }
+}
+
+function renderTrendChart(stats) {
+    const el = document.getElementById('trendChart');
+    const loading = document.getElementById('trendLoading');
+    loading.style.display = 'none';
+    
+    if (!stats || stats.length === 0) {
+        el.innerHTML = '<div class="text-center text-muted py-5">暂无写作记录，开始写作后这里会显示每日字数趋势</div>';
+        return;
+    }
+    
+    const sorted = [...stats].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+    const maxVal = Math.max(...sorted.map(s => s.word_count || 0), 1);
+    const rows = sorted.map(s => {
+        const date = s.date || '';
+        const count = s.word_count || 0;
+        const pct = maxVal > 0 ? (count / maxVal) * 100 : 0;
+        const label = date.slice(5) || date;
+        return `<div class="trend-row mb-2">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+                <span class="small">${label}</span>
+                <span class="small fw-bold">${count} 字</span>
+            </div>
+            <div class="progress" style="height: 8px;">
+                <div class="progress-bar" role="progressbar" style="width: ${pct}%"></div>
+            </div>
+        </div>`;
+    }).join('');
+    el.innerHTML = rows;
+}
+
+async function saveGoals() {
+    const daily = parseInt(document.getElementById('dailyGoal').value) || 0;
+    const weekly = parseInt(document.getElementById('weeklyGoal').value) || 0;
+    try {
+        const res = await fetch('/api/stats/goals', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ daily_goal: daily, weekly_goal: weekly }),
+            credentials: 'same-origin'
+        });
+        const data = await res.json();
+        if (data.success) {
+            if (typeof Utils !== 'undefined' && Utils.showAlert) {
+                Utils.showAlert('目标已保存', 'success');
+            } else {
+                alert('目标已保存');
+            }
+            loadStats();
+        } else {
+            throw new Error(data.message || '保存失败');
+        }
+    } catch (e) {
+        if (typeof Utils !== 'undefined' && Utils.showAlert) {
+            Utils.showAlert('保存失败：' + e.message, 'error');
+        } else {
+            alert('保存失败：' + e.message);
+        }
+    }
+}
+
+document.addEventListener('DOMContentLoaded', loadStats);
+</script>
+{% endblock %}

@@ -1,0 +1,237 @@
+{% extends "base.html" %}
+
+{% block title %}写作模板库 - 智能写作工坊{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2><i class="fas fa-file-alt me-2"></i>写作模板库</h2>
+                <button type="button" class="btn btn-primary" onclick="openCreateModal()">
+                    <i class="fas fa-plus me-1"></i>新建模板
+                </button>
+            </div>
+            <p class="text-muted">选择或创建写作模板，新建项目时可自动带入各阶段的结构提示。</p>
+        </div>
+    </div>
+    
+    <div class="row">
+        <div class="col-12">
+            <h5 class="mb-2">系统模板</h5>
+            <div id="systemTemplatesList" class="row g-3 mb-4"></div>
+        </div>
+        <div class="col-12">
+            <h5 class="mb-2">我的模板</h5>
+            <div id="customTemplatesList" class="row g-3"></div>
+        </div>
+    </div>
+</div>
+
+<!-- 新建/编辑模板模态框 -->
+<div class="modal fade" id="templateModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="templateModalTitle">新建模板</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="templateForm">
+                    <input type="hidden" id="templateId">
+                    <div class="mb-3">
+                        <label for="tmplName" class="form-label">模板名称 *</label>
+                        <input type="text" class="form-control" id="tmplName" required 
+                               placeholder="如：议论文、读后感、产品文案">
+                    </div>
+                    <div class="mb-3">
+                        <label for="tmplCategory" class="form-label">分类</label>
+                        <select class="form-select" id="tmplCategory">
+                            <option value="议论文">议论文</option>
+                            <option value="记叙文">记叙文</option>
+                            <option value="说明文">说明文</option>
+                            <option value="应用文">应用文</option>
+                            <option value="自定义">自定义</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="tmplBrainstorm" class="form-label">构思阶段提示</label>
+                        <textarea class="form-control" id="tmplBrainstorm" rows="4" 
+                                  placeholder="构思阶段的占位提示..."></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label for="tmplOutline" class="form-label">提纲阶段提示</label>
+                        <textarea class="form-control" id="tmplOutline" rows="4" 
+                                  placeholder="提纲阶段的占位提示..."></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label for="tmplWriting" class="form-label">正文阶段提示</label>
+                        <textarea class="form-control" id="tmplWriting" rows="4" 
+                                  placeholder="正文阶段的占位提示..."></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label for="tmplStructure" class="form-label">正文结构骨架</label>
+                        <textarea class="form-control" id="tmplStructure" rows="4" 
+                                  placeholder="每行一个分段标题，如：&#10;引言&#10;分论点一&#10;分论点二&#10;结论"></textarea>
+                        <div class="form-text">新建项目或插入时将自动带出这些分段标题</div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" id="saveTemplateBtn">保存</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function renderTemplateCard(t, canEdit) {
+    const icon = t.is_system ? 'fa-cube' : 'fa-user';
+    const badge = t.is_system ? '<span class="badge bg-secondary ms-1">系统</span>' : '';
+    let actions = '';
+    if (canEdit) {
+        actions = `
+            <button class="btn btn-outline-primary btn-sm" onclick="openEditModal(${t.id})">
+                <i class="fas fa-edit"></i>
+            </button>
+            <button class="btn btn-outline-danger btn-sm" onclick="deleteTemplate(${t.id}, '${(t.name || '').replace(/'/g, "\\'")}')">
+                <i class="fas fa-trash"></i>
+            </button>`;
+    }
+    return `
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <h6 class="card-title">
+                        <i class="fas ${icon} me-1"></i>${escapeHtml(t.name || '未命名')}${badge}
+                    </h6>
+                    <p class="card-text small text-muted mb-2">${escapeHtml(t.category || '')}</p>
+                    <p class="card-text small text-truncate" title="${escapeAttr(t.brainstorm_hint || '')}">
+                        ${escapeHtml((t.brainstorm_hint || '').substring(0, 60))}...
+                    </p>
+                    <div class="d-flex gap-2 mt-2">${actions}</div>
+                </div>
+            </div>
+        </div>`;
+}
+
+function escapeHtml(s) {
+    if (!s) return '';
+    const d = document.createElement('div');
+    d.textContent = s;
+    return d.innerHTML;
+}
+function escapeAttr(s) {
+    if (!s) return '';
+    return String(s).replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+async function loadTemplates() {
+    try {
+        const res = await Utils.apiRequest('/templates');
+        if (!res.success || !Array.isArray(res.data)) return;
+        const system = res.data.filter(t => t.is_system);
+        const custom = res.data.filter(t => !t.is_system);
+        const sysEl = document.getElementById('systemTemplatesList');
+        const customEl = document.getElementById('customTemplatesList');
+        sysEl.innerHTML = system.length ? system.map(t => renderTemplateCard(t, false)).join('') 
+            : '<p class="text-muted">暂无系统模板</p>';
+        customEl.innerHTML = custom.length ? custom.map(t => renderTemplateCard(t, true)).join('')
+            : '<p class="text-muted">您还未创建自定义模板，点击「新建模板」开始</p>';
+    } catch (e) {
+        console.error(e);
+        Utils.showAlert('加载模板列表失败：' + e.message, 'error');
+    }
+}
+
+function openCreateModal() {
+    document.getElementById('templateModalTitle').textContent = '新建模板';
+    document.getElementById('templateId').value = '';
+    document.getElementById('tmplName').value = '';
+    document.getElementById('tmplCategory').value = '议论文';
+    document.getElementById('tmplBrainstorm').value = '';
+    document.getElementById('tmplOutline').value = '';
+    document.getElementById('tmplWriting').value = '';
+    document.getElementById('tmplStructure').value = '';
+    const modal = new bootstrap.Modal(document.getElementById('templateModal'));
+    modal.show();
+}
+
+function openEditModal(id) {
+    Utils.apiRequest('/templates/' + id).then(res => {
+        if (!res.success) {
+            Utils.showAlert(res.message || '获取模板失败', 'error');
+            return;
+        }
+        const t = res.data;
+        document.getElementById('templateModalTitle').textContent = '编辑模板';
+        document.getElementById('templateId').value = t.id;
+        document.getElementById('tmplName').value = t.name || '';
+        document.getElementById('tmplCategory').value = t.category || '自定义';
+        document.getElementById('tmplBrainstorm').value = t.brainstorm_hint || '';
+        document.getElementById('tmplOutline').value = t.outline_hint || '';
+        document.getElementById('tmplWriting').value = t.writing_hint || '';
+        document.getElementById('tmplStructure').value = (t.structure_sections || []).join('\n');
+        const modal = new bootstrap.Modal(document.getElementById('templateModal'));
+        modal.show();
+    }).catch(e => Utils.showAlert('获取模板失败：' + e.message, 'error'));
+}
+
+async function saveTemplate() {
+    const id = document.getElementById('templateId').value;
+    const name = document.getElementById('tmplName').value.trim();
+    if (!name) {
+        Utils.showAlert('请输入模板名称', 'warning');
+        return;
+    }
+    const structText = document.getElementById('tmplStructure').value;
+    const structure_sections = structText ? structText.split('\n').map(s => s.trim()).filter(Boolean) : [];
+    const payload = {
+        name,
+        category: document.getElementById('tmplCategory').value,
+        brainstorm_hint: document.getElementById('tmplBrainstorm').value,
+        outline_hint: document.getElementById('tmplOutline').value,
+        writing_hint: document.getElementById('tmplWriting').value,
+        structure_sections
+    };
+    try {
+        let res;
+        if (id) {
+            res = await Utils.apiRequest('/templates/' + id, { method: 'PUT', body: JSON.stringify(payload) });
+        } else {
+            res = await Utils.apiRequest('/templates', { method: 'POST', body: JSON.stringify(payload) });
+        }
+        if (res.success) {
+            Utils.showAlert(id ? '模板已更新' : '模板创建成功', 'success');
+            bootstrap.Modal.getInstance(document.getElementById('templateModal')).hide();
+            loadTemplates();
+        } else {
+            Utils.showAlert(res.message || '保存失败', 'error');
+        }
+    } catch (e) {
+        Utils.showAlert('保存失败：' + e.message, 'error');
+    }
+}
+
+async function deleteTemplate(id, name) {
+    if (!confirm(`确定要删除模板「${name}」吗？`)) return;
+    try {
+        const res = await Utils.apiRequest('/templates/' + id, { method: 'DELETE' });
+        if (res.success) {
+            Utils.showAlert('模板已删除', 'success');
+            loadTemplates();
+        } else {
+            Utils.showAlert(res.message || '删除失败', 'error');
+        }
+    } catch (e) {
+        Utils.showAlert('删除失败：' + e.message, 'error');
+    }
+}
+
+document.getElementById('saveTemplateBtn').addEventListener('click', saveTemplate);
+document.addEventListener('DOMContentLoaded', loadTemplates);
+</script>
+{% endblock %}

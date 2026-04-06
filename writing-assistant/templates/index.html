@@ -1,0 +1,631 @@
+{% extends "base.html" %}
+
+{% block title %}智能写作工坊{% endblock %}
+
+{% block og_title %}智能写作工坊{% endblock %}
+
+{% block head %}
+<style>
+/* 首页专用样式 */
+.hero-section {
+    background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+    color: white;
+    padding: 6rem 0 7rem;
+    position: relative;
+    overflow: hidden;
+    min-height: 85vh;
+    display: flex;
+    align-items: center;
+}
+
+.hero-section::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: radial-gradient(circle at 80% 20%, rgba(255,255,255,0.08) 0%, transparent 50%),
+                radial-gradient(circle at 20% 80%, rgba(255,255,255,0.05) 0%, transparent 40%);
+    pointer-events: none;
+}
+
+.hero-inner {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 4rem;
+    position: relative;
+    z-index: 1;
+}
+
+.hero-content {
+    text-align: left;
+}
+
+.hero-visual {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 2rem;
+    flex-wrap: wrap;
+}
+
+.hero-visual .floating-element {
+    position: relative !important;
+    opacity: 0.92 !important;
+    width: 80px;
+    height: 80px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.15);
+    border-radius: 20px;
+    backdrop-filter: blur(4px);
+    animation: floatIcon 4s ease-in-out infinite;
+    transition: transform 0.3s ease;
+}
+
+.hero-visual .floating-element:hover {
+    transform: scale(1.08);
+    background: rgba(255, 255, 255, 0.22);
+}
+
+.hero-visual .floating-element:nth-child(2) { animation-delay: 0.5s; }
+.hero-visual .floating-element:nth-child(3) { animation-delay: 1s; }
+
+@keyframes floatIcon {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-12px); }
+}
+
+.hero-title {
+    font-size: 3rem;
+    font-weight: 800;
+    margin-bottom: 1rem;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    animation: slideInUp 0.8s ease-out;
+}
+
+.hero-subtitle {
+    font-size: 1.2rem;
+    margin-bottom: 2.2rem;
+    opacity: 0.92;
+    line-height: 1.75;
+    animation: slideInUp 0.8s ease-out 0.15s both;
+}
+
+.hero-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    animation: slideInUp 0.8s ease-out 0.3s both;
+}
+
+.hero-button {
+    font-size: 1.05rem;
+    padding: 0.85rem 2rem;
+    border-radius: 12px;
+    background: white;
+    color: var(--primary-color);
+    border: none;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+    transition: all 0.25s ease;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    font-weight: 600;
+}
+
+.hero-button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.2);
+    color: var(--primary-color);
+}
+
+.hero-button-secondary {
+    background: rgba(255, 255, 255, 0.15);
+    color: white;
+    border: 2px solid rgba(255, 255, 255, 0.6);
+    backdrop-filter: blur(4px);
+}
+
+.hero-button-secondary:hover {
+    background: white;
+    color: var(--primary-color);
+    border-color: white;
+}
+
+@keyframes slideInUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* CTA区域 */
+.cta-section {
+    padding: 4rem 0;
+    background: linear-gradient(180deg, #f8fafc 0%, #fff 100%);
+    border-top: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+.cta-content {
+    max-width: 520px;
+    margin: 0 auto;
+    text-align: center;
+}
+
+.cta-title {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #333;
+    margin-bottom: 0.75rem;
+}
+
+.cta-description {
+    font-size: 1rem;
+    color: #666;
+    margin-bottom: 1.75rem;
+    line-height: 1.65;
+}
+
+/* 响应式设计 */
+@media (max-width: 992px) {
+    .hero-inner {
+        grid-template-columns: 1fr;
+        gap: 2.5rem;
+    }
+    .hero-content { text-align: center; }
+    .hero-buttons { justify-content: center; }
+}
+
+@media (max-width: 768px) {
+    .hero-section {
+        min-height: 80vh;
+        padding: 4rem 0 5rem;
+    }
+    .hero-title { font-size: 2.2rem; }
+    .hero-subtitle { font-size: 1.1rem; }
+    .hero-button { font-size: 0.95rem; padding: 0.75rem 1.6rem; }
+    .hero-visual { order: -1; gap: 1.2rem; }
+    .hero-visual .floating-element { width: 64px; height: 64px; }
+    .hero-visual .floating-element i { font-size: 1.5rem !important; }
+}
+
+@media (max-width: 576px) {
+    .hero-section { padding: 3rem 0 4rem; }
+    .cta-section { padding: 3rem 0; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- 英雄区域 -->
+<section class="hero-section">
+    <div class="container">
+        <div class="hero-inner">
+            <div class="hero-content">
+                <h1 class="hero-title">智能写作工坊</h1>
+                <p class="hero-subtitle">
+                    AI 辅助与模板化结构，<br>
+                    让每一次写作都成为进步的阶梯。
+                </p>
+                <div class="hero-buttons">
+                    <a href="{{ url_for('main.projects') }}" class="hero-button">
+                        <i class="fas fa-rocket me-2"></i>
+                        开始写作之旅
+                    </a>
+                    <button type="button" class="hero-button hero-button-secondary" onclick="showAISettings()">
+                        <i class="fas fa-cog me-2"></i>
+                        AI设置
+                    </button>
+                </div>
+            </div>
+            <div class="hero-visual">
+                <div class="floating-element"><i class="fas fa-pen fa-2x"></i></div>
+                <div class="floating-element"><i class="fas fa-brain fa-2x"></i></div>
+                <div class="floating-element"><i class="fas fa-lightbulb fa-2x"></i></div>
+            </div>
+        </div>
+    </div>
+    
+</section>
+
+<!-- CTA区域 -->
+<section class="cta-section">
+    <div class="container">
+        <div class="cta-content fade-in">
+            <h2 class="cta-title">准备好开始了吗？</h2>
+            <p class="cta-description">
+                立即开始，体验 AI 辅助创作与优化的高效与便捷。
+            </p>
+            <a href="{{ url_for('main.projects') }}" class="hero-button">
+                <i class="fas fa-arrow-right me-2"></i>
+                立即开始
+            </a>
+        </div>
+    </div>
+</section>
+
+<!-- AI设置模态框 -->
+<div class="modal fade" id="aiSettingsModal" tabindex="-1" aria-labelledby="aiSettingsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="aiSettingsModalLabel">
+                    <i class="fas fa-robot me-2"></i>AI设置
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="aiSettingsForm">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="aiProvider" class="form-label">AI供应商</label>
+                                <select class="form-select" id="aiProvider" name="provider" required>
+                                    <option value="">请选择AI供应商</option>
+                                    <option value="OpenAI">OpenAI</option>
+                                    <option value="Anthropic">Anthropic</option>
+                                    <option value="Google">Google</option>
+                                    <option value="Groq">Groq</option>
+                                    <option value="DeepSeek">DeepSeek</option>
+                                    <option value="Ollama">Ollama (本地)</option>
+                                    <option value="LMStudio">LM Studio (本地)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="aiModel" class="form-label">AI模型</label>
+                                <select class="form-select" id="aiModel" name="model" required>
+                                    <option value="">请先选择供应商</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3" id="apiKeySection" style="display: none;">
+                        <label for="apiKey" class="form-label">API Key</label>
+                        <input type="password" class="form-control" id="apiKey" name="api_key" placeholder="输入您的API Key">
+                        <div class="form-text">API Key将安全保存在本地，不会上传到服务器</div>
+                    </div>
+                    
+                    <div class="mb-3" id="baseUrlSection" style="display: none;">
+                        <label for="baseUrl" class="form-label">API Base URL</label>
+                        <input type="url" class="form-control" id="baseUrl" name="base_url" placeholder="例如：http://localhost:11434">
+                        <div class="form-text">本地服务器地址</div>
+                    </div>
+                    
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>
+                        <strong>如何配置：</strong>
+                        <ul class="mb-0 mt-2">
+                            <li><strong>Ollama（本地）</strong>：安装并启动 Ollama，在终端执行 <code>ollama pull 模型名</code>（如 qwen3:0.6b）；供应商选「Ollama」，Base URL 填 <code>http://localhost:11434</code>，再点「刷新」获取模型列表并选择。</li>
+                            <li><strong>LM Studio（本地）</strong>：在 LM Studio 中加载模型并启动本地服务器；供应商选「LM Studio」，Base URL 填 <code>http://localhost:1234</code>，刷新后选择模型。</li>
+                            <li><strong>OpenAI / 国内中转等</strong>：供应商选对应项，在「API Key」中填写密钥；若使用国内中转或自定义接口地址，请登录后点击右上角头像 → 下拉中的「AI设置」，在 Base URL 中填写接口地址并保存。</li>
+                            <li>保存后建议点击「测试连接」确认可用；登录后设置会同步到账号，换设备也可用。</li>
+                        </ul>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="testAIConnection()">测试连接</button>
+                <button type="button" class="btn btn-success" onclick="saveAISettings()">保存设置</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // 滚动动画
+    function initScrollAnimations() {
+        const elements = document.querySelectorAll('.fade-in, .slide-in-left, .slide-in-right');
+        
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.style.opacity = '1';
+                    entry.target.style.transform = 'translateY(0) translateX(0)';
+                    observer.unobserve(entry.target);
+                }
+            });
+        }, {
+            threshold: 0.1,
+            rootMargin: '0px 0px -50px 0px'
+        });
+        
+        elements.forEach(element => {
+            element.style.opacity = '0';
+            if (element.classList.contains('slide-in-left')) {
+                element.style.transform = 'translateX(-50px)';
+            } else if (element.classList.contains('slide-in-right')) {
+                element.style.transform = 'translateX(50px)';
+            } else {
+                element.style.transform = 'translateY(30px)';
+            }
+            element.style.transition = 'all 0.8s cubic-bezier(0.4, 0, 0.2, 1)';
+            observer.observe(element);
+        });
+    }
+    
+    // 平滑滚动
+    function initSmoothScroll() {
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'start'
+                    });
+                }
+            });
+        });
+    }
+    
+    // 鼠标跟随效果
+    function initMouseFollower() {
+        if (Utils.device.isMobile()) return; // 移动端不启用
+        
+        const cursor = document.createElement('div');
+        cursor.className = 'cursor-follower';
+        cursor.style.cssText = `
+            position: fixed;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: rgba(74, 144, 226, 0.3);
+            pointer-events: none;
+            z-index: 9999;
+            transition: transform 0.1s ease;
+            transform: translate(-50%, -50%);
+        `;
+        document.body.appendChild(cursor);
+        
+        document.addEventListener('mousemove', (e) => {
+            cursor.style.left = e.clientX + 'px';
+            cursor.style.top = e.clientY + 'px';
+        });
+        
+        document.addEventListener('mousedown', () => {
+            cursor.style.transform = 'translate(-50%, -50%) scale(0.8)';
+        });
+        
+        document.addEventListener('mouseup', () => {
+            cursor.style.transform = 'translate(-50%, -50%) scale(1)';
+        });
+    }
+    
+    // 初始化所有功能
+    initScrollAnimations();
+    initSmoothScroll();
+    initMouseFollower();
+    loadAISettings();
+    
+    // 性能监控
+    Utils.performance.mark('homepage-interactive');
+    
+    console.log('首页交互功能已加载完成');
+});
+
+// AI设置相关功能
+const AI_MODELS = {
+    'OpenAI': ['gpt-4o', 'gpt-4o-mini', 'gpt-3.5-turbo'],
+    'Anthropic': ['claude-3-5-haiku-latest', 'claude-3-5-sonnet-latest'],
+    'Google': ['gemini-2.0-flash-exp', 'gemini-1.5-pro'],
+    'Groq': ['llama-3.3-70b-versatile', 'mixtral-8x7b-32768'],
+    'DeepSeek': ['deepseek-chat', 'deepseek-reasoner'],
+    'Ollama': [],
+    'LMStudio': []
+};
+
+function showAISettings() {
+    loadAISettings();
+    const modal = new bootstrap.Modal(document.getElementById('aiSettingsModal'));
+    modal.show();
+}
+
+function loadAISettings() {
+    const userSettings = Utils.getUserSettings();
+    if (userSettings.aiProvider) {
+        document.getElementById('aiProvider').value = userSettings.aiProvider;
+        updateModelOptions();
+        document.getElementById('aiModel').value = userSettings.aiModel || '';
+        document.getElementById('apiKey').value = localStorage.getItem('aiApiKey') || '';
+        document.getElementById('baseUrl').value = userSettings.aiBaseUrl || '';
+        updateFormFields();
+    }
+}
+
+// 供应商选择变化时更新模型选项
+document.addEventListener('DOMContentLoaded', function() {
+    document.getElementById('aiProvider').addEventListener('change', function() {
+        updateModelOptions();
+        updateFormFields();
+    });
+    
+    // BaseUrl改变时自动刷新模型列表
+    document.getElementById('baseUrl').addEventListener('blur', function() {
+        const provider = document.getElementById('aiProvider').value;
+        if (provider === 'Ollama' || provider === 'LMStudio') {
+            updateModelOptions();
+        }
+    });
+    
+    // 实时监听BaseUrl变化
+    document.getElementById('baseUrl').addEventListener('input', Utils.debounce(function() {
+        const provider = document.getElementById('aiProvider').value;
+        if (provider === 'Ollama' || provider === 'LMStudio') {
+            updateModelOptions();
+        }
+    }, 1000)); // 1秒延迟，避免频繁请求
+});
+
+function updateModelOptions() {
+    const provider = document.getElementById('aiProvider').value;
+    const modelSelect = document.getElementById('aiModel');
+    
+    modelSelect.innerHTML = '<option value="">加载中...</option>';
+    
+    if (provider === 'Ollama' || provider === 'LMStudio') {
+        // 获取本地模型列表
+        fetchLocalModels(provider);
+    } else if (AI_MODELS[provider]) {
+        // 使用预定义的云端模型列表
+        modelSelect.innerHTML = '<option value="">请选择模型</option>';
+        AI_MODELS[provider].forEach(model => {
+            const option = document.createElement('option');
+            option.value = model;
+            option.textContent = model;
+            modelSelect.appendChild(option);
+        });
+    } else {
+        modelSelect.innerHTML = '<option value="">请先选择供应商</option>';
+    }
+}
+
+function updateFormFields() {
+    const provider = document.getElementById('aiProvider').value;
+    const apiKeySection = document.getElementById('apiKeySection');
+    const baseUrlSection = document.getElementById('baseUrlSection');
+    
+    if (provider === 'Ollama' || provider === 'LMStudio') {
+        apiKeySection.style.display = 'none';
+        baseUrlSection.style.display = 'block';
+        
+        // 设置默认URL
+        if (provider === 'Ollama') {
+            document.getElementById('baseUrl').value = 'http://localhost:11434';
+        } else if (provider === 'LMStudio') {
+            document.getElementById('baseUrl').value = 'http://localhost:1234';
+        }
+    } else if (provider) {
+        apiKeySection.style.display = 'block';
+        baseUrlSection.style.display = 'none';
+    } else {
+        apiKeySection.style.display = 'none';
+        baseUrlSection.style.display = 'none';
+    }
+}
+
+async function fetchLocalModels(provider) {
+    try {
+        const baseUrl = document.getElementById('baseUrl').value;
+        let url = `/api/ai/models/${provider.toLowerCase()}`;
+        
+        // 如果有自定义BaseUrl，将其作为参数传递
+        if (baseUrl) {
+            url += `?base_url=${encodeURIComponent(baseUrl)}`;
+        }
+        
+        const response = await fetch(url);
+        const data = await response.json();
+        
+        const modelSelect = document.getElementById('aiModel');
+        modelSelect.innerHTML = '<option value="">请选择模型</option>';
+        
+        if (data.success && data.data.length > 0) {
+            data.data.forEach(model => {
+                const option = document.createElement('option');
+                option.value = model;
+                option.textContent = model;
+                modelSelect.appendChild(option);
+            });
+            Utils.showAlert(`成功获取到 ${data.data.length} 个${provider}模型`, 'success', 2000);
+        } else {
+            modelSelect.innerHTML = '<option value="">未找到可用模型</option>';
+            Utils.showAlert(`未找到可用的${provider}模型，请检查服务器是否运行`, 'warning');
+        }
+    } catch (error) {
+        console.error('获取模型列表失败:', error);
+        const modelSelect = document.getElementById('aiModel');
+        modelSelect.innerHTML = '<option value="">获取模型失败</option>';
+        Utils.showAlert(`获取${provider}模型列表失败: ${error.message}`, 'error');
+    }
+}
+
+async function testAIConnection() {
+    const form = document.getElementById('aiSettingsForm');
+    const formData = new FormData(form);
+    const settings = Object.fromEntries(formData);
+    
+    if (!settings.provider || !settings.model) {
+        alert('请先选择AI供应商和模型');
+        return;
+    }
+    
+    try {
+        const response = await fetch('/api/ai/test', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(settings)
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            alert('连接测试成功！');
+        } else {
+            alert('连接测试失败：' + data.message);
+        }
+    } catch (error) {
+        alert('连接测试失败：' + error.message);
+    }
+}
+
+async function saveAISettings() {
+    const form = document.getElementById('aiSettingsForm');
+    const formData = new FormData(form);
+    const settings = Object.fromEntries(formData);
+    
+    if (!settings.provider || !settings.model) {
+        alert('请先选择AI供应商和模型');
+        return;
+    }
+    
+    // 保存到本地存储
+    const userSettings = {
+        aiProvider: settings.provider,
+        aiModel: settings.model,
+        aiBaseUrl: settings.base_url || ''
+    };
+    if (settings.provider !== 'Ollama' && settings.provider !== 'LMStudio') {
+        localStorage.setItem('aiApiKey', settings.api_key || '');
+    }
+    Utils.saveUserSettings(userSettings);
+    
+    // 已登录时同步到后端，便于换设备使用
+    try {
+        const response = await fetch('/api/users/ai-settings', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                ai_provider: settings.provider,
+                ai_model: settings.model,
+                ai_base_url: settings.base_url || '',
+                ai_api_key: (settings.provider !== 'Ollama' && settings.provider !== 'LMStudio') ? (settings.api_key || '') : ''
+            })
+        });
+        const data = await response.json();
+        if (response.ok && data.success) {
+            alert('AI设置已保存并已同步到您的账号。');
+        } else {
+            alert('AI设置已保存到本机。' + (data.message ? '\n' + data.message : ''));
+        }
+    } catch (e) {
+        alert('AI设置已保存到本机；登录后可在导航栏再次保存以同步到账号。');
+    }
+    
+    const modal = bootstrap.Modal.getInstance(document.getElementById('aiSettingsModal'));
+    if (modal) modal.hide();
+}
+</script>
+{% endblock %}

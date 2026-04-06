@@ -1,0 +1,26 @@
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.pytest_cache/
+.mypy_cache/
+
+# Virtual environments
+.venv/
+venv/
+writing-assistant/.venv/
+
+# Logs
+*.log
+logs/
+
+# Runtime data (user/projects/templates data)
+writing-assistant/data/
