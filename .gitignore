@@ -1,26 +1,33 @@
-.DS_Store
-Thumbs.db
-
-# IDE
-.idea/
-.vscode/
-
 # Python
 __pycache__/
 *.py[cod]
-*.pyo
-*.pyd
-.pytest_cache/
-.mypy_cache/
-
-# Virtual environments
+*$py.class
+*.so
+.Python
 .venv/
 venv/
-writing-assistant/.venv/
+ENV/
+*.egg-info/
+dist/
+build/
 
-# Logs
-*.log
-logs/
+# IDE / 编辑器
+.idea/
+.vscode/
+*.swp
+*.swo
 
-# Runtime data (user/projects/templates data)
+# 系统文件
+.DS_Store
+Thumbs.db
+
+# 本地运行数据与日志（勿提交到公开仓库）
 writing-assistant/data/
+writing-assistant/logs/
+writing-assistant/config.env
+.env
+.env.*
+*.log
+
+# 可选：若需提交空 data 目录结构，可取消下行并在 data/ 中保留 .gitkeep
+# !writing-assistant/data/.gitkeep
