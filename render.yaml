@@ -1,0 +1,19 @@
+# Render Blueprint：智能写作工坊
+# 在 Render 控制台选择 New → Blueprint，连接本仓库后按提示部署
+# 或手动创建 Web Service，使用下方 build/start 与环境变量
+
+services:
+  - type: web
+    name: smart-writing
+    runtime: python
+    plan: free
+    # 必须用 python -m gunicorn：Render 运行时 often 找不到 gunicorn 可执行文件（PATH 不含 Scripts/bin）
+    buildCommand: pip install --upgrade pip && pip install -r writing-assistant/requirements.txt && python -c "import gunicorn; print('gunicorn OK')"
+    startCommand: cd writing-assistant && python -m gunicorn --bind 0.0.0.0:$PORT --workers 1 --timeout 120 --factory app:create_app
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.11"
+      - key: DEBUG
+        value: "False"
+      - key: SECRET_KEY
+        generateValue: true
